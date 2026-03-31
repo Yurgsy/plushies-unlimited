@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import dev.mrshawn.pokeblocks.PokeblocksCommon;
 import dev.mrshawn.pokeblocks.block.entity.custom.PokedollBlockEntity;
 import dev.mrshawn.pokeblocks.constants.ModSettings;
+import dev.mrshawn.pokeblocks.item.custom.PokedollItem;
 import dev.mrshawn.pokeblocks.pokemon.ModelFlag;
 import dev.mrshawn.pokeblocks.registry.BlockEntityRegistry;
 import dev.mrshawn.pokeblocks.registry.SoundRegistry;
@@ -46,7 +47,9 @@ import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -190,9 +193,15 @@ public class PokedollBlock extends BaseEntityBlock implements EntityBlock, Simpl
 	@Override
 	public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
 		if (!state.is(newState.getBlock())) {
-			// Spawn wax particles on break if the doll was waxed
-			if (level.getBlockEntity(pos) instanceof PokedollBlockEntity pokedoll && pokedoll.isWaxed()) {
-				spawnWaxParticles(level, pos, 15);
+			// Drop the correct pokedoll item when broken
+			if (level.getBlockEntity(pos) instanceof PokedollBlockEntity pokedoll) {
+				// Spawn wax particles on break if the doll was waxed
+				if (pokedoll.isWaxed()) {
+					spawnWaxParticles(level, pos, 15);
+				}
+				
+				// Drop the pokedoll item with correct NBT data
+				dropPokedollItem(level, pos, pokedoll);
 			}
 		}
 		super.onRemove(state, level, pos, newState, movedByPiston);
@@ -219,6 +228,23 @@ public class PokedollBlock extends BaseEntityBlock implements EntityBlock, Simpl
 		for (Block wool : woolColors) {
 			popResource(level, pos, new ItemStack(wool.asItem(), 1));
 		}
+	}
+
+	/**
+	 * Drops the correct pokedoll item with NBT data matching the block entity.
+	 */
+	private void dropPokedollItem(Level level, BlockPos pos, PokedollBlockEntity pokedoll) {
+		// Create flags map from block entity
+		Map<ModelFlag, Boolean> flags = new EnumMap<>(ModelFlag.class);
+		for (ModelFlag flag : ModelFlag.values()) {
+			flags.put(flag, pokedoll.getFlag(flag));
+		}
+
+		// Create the item stack with correct NBT data
+		ItemStack dollItem = PokedollItem.createPokedoll(pokedoll.getPokemon(), flags);
+
+		// Drop the item
+		popResource(level, pos, dollItem);
 	}
 
 	// --- Wax particles ---
