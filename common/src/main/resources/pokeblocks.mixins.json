@@ -14,6 +14,7 @@
     "UseItemOnDistanceMixin"
   ],
   "client": [
+    "GeoRendererDepthBiasMixin",
     "PokedollParticleMixin",
     "PokedollSprintParticleMixin",
     "PackRepositoryMixin",
