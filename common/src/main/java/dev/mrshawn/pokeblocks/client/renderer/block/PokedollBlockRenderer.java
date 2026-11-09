@@ -1,7 +1,9 @@
 package dev.mrshawn.pokeblocks.client.renderer.block;
 
 import dev.mrshawn.pokeblocks.block.custom.PokedollBlock;
+import dev.mrshawn.pokeblocks.block.entity.DollRenderMode;
 import dev.mrshawn.pokeblocks.block.entity.custom.PokedollBlockEntity;
+import dev.mrshawn.pokeblocks.client.compat.RenderProbe;
 import dev.mrshawn.pokeblocks.client.laser.ActiveLaserDots;
 import dev.mrshawn.pokeblocks.client.model.block.PokedollModel;
 import dev.mrshawn.pokeblocks.client.screen.CompendiumScreen;
@@ -10,6 +12,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -64,6 +67,20 @@ public class PokedollBlockRenderer extends CullAwareGeoBlockRenderer<PokedollBlo
 
 	public PokedollBlockRenderer() {
 		super(new PokedollModel());
+	}
+
+	/**
+	 * A doll in {@link DollRenderMode#BAKED} is already in its chunk section's mesh
+	 * ({@code ChunkDollModel}); drawing it here too would double it. Everything else renders as before.
+	 */
+	@Override
+	public void render(PokedollBlockEntity animatable, float partialTick, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
+		if (animatable.renderMode() == DollRenderMode.BAKED) {
+			RenderProbe.blockEntities++;
+			RenderProbe.bakedBlockEntities++;
+			return;
+		}
+		super.render(animatable, partialTick, poseStack, bufferSource, packedLight, packedOverlay);
 	}
 
 	/**

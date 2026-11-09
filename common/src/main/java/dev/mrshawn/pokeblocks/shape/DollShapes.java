@@ -338,6 +338,16 @@ public final class DollShapes {
 	}
 
 	/**
+	 * The static idle pose of one animation asset path (e.g. {@code animations/block/pokedoll_x.animation.json}),
+	 * resolved through the same jar → server pack → client sources as hitboxes and cached; {@link GeoPose#EMPTY}
+	 * when the file is missing or poses nothing. Shared with the chunk-mesh doll path so baked dolls hold
+	 * exactly the pose their hitbox was compiled for.
+	 */
+	public static GeoPose poseFor(@Nullable String animPath) {
+		return resolvePose(animPath);
+	}
+
+	/**
 	 * First existing idle animation for a pokedoll, mirroring the renderer's
 	 * {@code PokeblocksAssetResolver.pokedollAnimation}: the flag-suffixed variant, then the base
 	 * animation, else {@code null} (no pose — the controller wouldn't play anything either).

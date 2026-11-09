@@ -3,10 +3,13 @@ package dev.mrshawn.pokeblocks.client;
 import dev.mrshawn.pokeblocks.PokeblocksCommon;
 import dev.mrshawn.pokeblocks.PokeblocksLog;
 import dev.mrshawn.pokeblocks.block.custom.PokedollBlock;
+import dev.mrshawn.pokeblocks.block.entity.custom.PokedollBlockEntity;
 import dev.mrshawn.pokeblocks.client.addon.PokeblocksClientAddon;
 import dev.mrshawn.pokeblocks.client.addon.PokeblocksClientAddons;
 import dev.mrshawn.pokeblocks.client.model.PokeblocksAssetResolver;
 import dev.mrshawn.pokeblocks.client.renderer.block.BakedBoneMesh;
+import dev.mrshawn.pokeblocks.client.renderer.chunk.DollRenderModes;
+import dev.mrshawn.pokeblocks.client.renderer.chunk.StaticDollMeshes;
 import dev.mrshawn.pokeblocks.client.renderer.block.CullAwareGeoBlockRenderer;
 import dev.mrshawn.pokeblocks.item.ServerOverrides;
 import dev.mrshawn.pokeblocks.utils.ColorFactory;
@@ -85,6 +88,11 @@ public final class PokeblocksClient {
 			}
 		});
 
+		// Chunk-mesh dolls: the block entity asks these to decide (and announce) whether it is drawn by the
+		// chunk mesh or by its block-entity renderer. Installed before any client level exists.
+		PokedollBlockEntity.setClientRenderHooks(DollRenderModes::track, DollRenderModes::untrack,
+				DollRenderModes::evaluate, DollRenderModes::remesh);
+
 		if (DEBUG_SKIP_RENDERING) return;
 		blockEntityRenderers.accept(BlockEntityRegistry.POKEDOLL_BLOCK_ENTITY.get(), context -> new PokedollBlockRenderer());
 		blockEntityRenderers.accept(BlockEntityRegistry.FIGURINE_BLOCK_ENTITY.get(), context -> new FigurineBlockRenderer());
@@ -134,6 +142,9 @@ public final class PokeblocksClient {
 		// culling boxes may have been derived from fallback shapes before the geo was available.
 		BakedBoneMesh.clearCache();
 		CullAwareGeoBlockRenderer.invalidateRenderBoxes();
+		// Baked chunk-mesh dolls point at the old models and atlas regions; the client config may have changed too.
+		PokeblocksClientConfig.reload();
+		StaticDollMeshes.clear();
 		// Texture-derived color samples (wool drops + particle tints) can go stale when a resource pack
 		// swaps textures under the same id.
 		ColorFactory.clearCaches();
@@ -144,6 +155,8 @@ public final class PokeblocksClient {
 		FigurineRegistry.scanAndRegisterFromResources();
 		CustomDecorationRegistry.scanAndRegisterFromResources();
 		applyServerOverrides();
+		// With the registries and caches fresh, re-decide every placed doll's render path right away.
+		DollRenderModes.onResourceReload();
 	}
 
 	/**

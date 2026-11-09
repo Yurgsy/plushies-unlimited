@@ -39,7 +39,7 @@ import java.util.Map;
 public final class GeoPose {
 
 	/** No-pose sentinel: applying it leaves the bind pose untouched. */
-	public static final GeoPose EMPTY = new GeoPose(Map.of());
+	public static final GeoPose EMPTY = new GeoPose(Map.of(), false);
 
 	/**
 	 * One bone's static pose, raw JSON units. {@code null} vector = channel not posed
@@ -48,9 +48,22 @@ public final class GeoPose {
 	public record BonePose(double[] rotationDeg, double[] positionPx, double[] scale) {}
 
 	private final Map<String, BonePose> bones;
+	/** See {@link #hasMotion()}. */
+	private final boolean motion;
 
-	private GeoPose(Map<String, BonePose> bones) {
+	private GeoPose(Map<String, BonePose> bones, boolean motion) {
 		this.bones = Map.copyOf(bones);
+		this.motion = motion;
+	}
+
+	/**
+	 * Whether {@code animation.idle} also has channels this parser could <b>not</b> capture as a static
+	 * value — multi-keyframe timelines or molang expressions — i.e. the model visibly moves while idle.
+	 * The static channels (if any) are still in this pose; this flag only says the pose is not the whole
+	 * story. The chunk-mesh doll path uses it to keep moving dolls on the live renderer.
+	 */
+	public boolean hasMotion() {
+		return motion;
 	}
 
 	/** The pose for a bone, or {@code null} when the animation doesn't touch it. */
@@ -87,6 +100,7 @@ public final class GeoPose {
 		if (boneMap == null) return EMPTY;
 
 		Map<String, BonePose> bones = new HashMap<>();
+		boolean motion = false;
 		for (Map.Entry<String, JsonElement> entry : boneMap.entrySet()) {
 			if (!entry.getValue().isJsonObject()) continue;
 			JsonObject channels = entry.getValue().getAsJsonObject();
@@ -94,11 +108,15 @@ public final class GeoPose {
 			double[] rotation = staticVector(channels.get("rotation"), 0);
 			double[] position = staticVector(channels.get("position"), 0);
 			double[] scale = staticVector(channels.get("scale"), 1);
+			// A channel that is present but didn't parse as static is a real timeline / molang: motion.
+			motion |= (channels.has("rotation") && rotation == null)
+					|| (channels.has("position") && position == null)
+					|| (channels.has("scale") && scale == null);
 			if (rotation != null || position != null || scale != null) {
 				bones.put(entry.getKey(), new BonePose(rotation, position, scale));
 			}
 		}
-		return bones.isEmpty() ? EMPTY : new GeoPose(bones);
+		return bones.isEmpty() && !motion ? EMPTY : new GeoPose(bones, motion);
 	}
 
 	/**

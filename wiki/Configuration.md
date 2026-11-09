@@ -30,6 +30,14 @@ Pokeblocks stores everything under one folder in your server directory:
     └── last_sync_report.txt        # what the most recent sync did
 ```
 
+There is also one **client-only** file, `config/Pokeblocks/client.properties`, in each player's game
+directory (not the server's). It holds settings a player decides for their own machine and is never
+synced from the server. Today it has a single key:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `chunk_mesh_dolls` | `true` | Draw still dolls as part of the chunk mesh (cheap, like ordinary blocks). Set to `false` to force every placed doll back onto the per-frame renderer, for shader packs or drivers that misbehave, or to compare the two. Re-read on F3+T. |
+
 `config.toml` is created automatically on first run. On later runs, any **missing** keys or sections
 are appended in place — your existing edits are never lost during an upgrade. The file uses a simple
 TOML-ish format with the sections `[config_sync]`, `[eastereggs]`, `[resourcepack]`, and `[loot]`.

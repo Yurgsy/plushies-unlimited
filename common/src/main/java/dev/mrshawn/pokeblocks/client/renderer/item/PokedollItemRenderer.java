@@ -1,5 +1,9 @@
 package dev.mrshawn.pokeblocks.client.renderer.item;
 
+import dev.mrshawn.pokeblocks.client.renderer.GeoDepthBias;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.RenderType;
+import org.jetbrains.annotations.Nullable;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.mrshawn.pokeblocks.client.compat.RenderProbe;
 import dev.mrshawn.pokeblocks.client.model.item.PokedollItemModel;
@@ -94,4 +98,18 @@ public class PokedollItemRenderer extends GeoItemRenderer<PokedollItem> {
         super.scaleModelForRender(widthScale, heightScale, poseStack, animatable, model, isReRender, partialTick, packedLight, packedOverlay);
     }
 
+    /**
+     * Z-fighting fix ({@link GeoDepthBias}): the buffer GeckoLib is about to emit every cube into is wrapped so
+     * the model's coplanar-overlapping cubes are nudged apart in depth. Overridden here (in our own renderer)
+     * rather than injected into GeckoLib: the interface default that emits vertices can't be mixed into, and a
+     * {@code @ModifyArgs} on the {@code super} call needs a full, loader-mapped descriptor that is fragile.
+     * {@code defaultRender} has already resolved {@code buffer}, so it is never null here.
+     */
+    @Override
+    public void actuallyRender(PoseStack poseStack, PokedollItem animatable, BakedGeoModel model, @Nullable RenderType renderType,
+                               MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTick,
+                               int packedLight, int packedOverlay, int colour) {
+        super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, GeoDepthBias.wrap(buffer, this, model),
+                isReRender, partialTick, packedLight, packedOverlay, colour);
+    }
 }

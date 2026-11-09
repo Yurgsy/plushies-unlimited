@@ -1,6 +1,8 @@
 package dev.mrshawn.pokeblocks.block.entity.custom;
 
 import dev.mrshawn.pokeblocks.block.entity.DollBlockEntity;
+import dev.mrshawn.pokeblocks.block.entity.DollRenderMode;
+import dev.mrshawn.pokeblocks.block.entity.DollRenderSnapshot;
 import dev.mrshawn.pokeblocks.client.renderer.animation.AnimationResolver;
 import dev.mrshawn.pokeblocks.config.PokeblocksConfig;
 import dev.mrshawn.pokeblocks.constants.ModSettings;
@@ -14,6 +16,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import software.bernie.geckolib.animatable.GeoBlockEntity;
@@ -25,6 +28,8 @@ import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class PokedollBlockEntity extends BlockEntity implements GeoBlockEntity, DollBlockEntity {
 	/** See {@link DollBlockEntity#renderDataVersion()}; bumped on every NBT (re)load, i.e. every client sync. */
@@ -81,11 +86,128 @@ public class PokedollBlockEntity extends BlockEntity implements GeoBlockEntity, 
 	@org.jetbrains.annotations.Nullable
 	private net.minecraft.resources.ResourceLocation trappedExplosive = null;
 
+	// --- Render path (see DollRenderMode) ---------------------------------------------------------
+
+	/**
+	 * Which path draws this doll on the client; meaningless on the server. Starts LIVE so a doll whose
+	 * data hasn't arrived yet (or whose client never installed the hooks) renders the old way.
+	 */
+	private DollRenderMode renderMode = DollRenderMode.LIVE;
+	/** Immutable view of (pokemon, flags, baked) for chunk compile threads; replaced, never mutated. */
+	private volatile DollRenderSnapshot renderSnapshot = new DollRenderSnapshot(ModSettings.DEFAULT_POKEMON, Set.of(), false);
+
+	/**
+	 * Client-side hooks, installed once by {@code PokeblocksClient}. Kept as plain functional fields so this
+	 * common class never references client classes: a dedicated server leaves them null and the doll stays LIVE
+	 * (which it never renders anyway).
+	 */
+	@org.jetbrains.annotations.Nullable
+	private static Consumer<PokedollBlockEntity> clientTrack;
+	@org.jetbrains.annotations.Nullable
+	private static Consumer<PokedollBlockEntity> clientUntrack;
+	@org.jetbrains.annotations.Nullable
+	private static Function<PokedollBlockEntity, DollRenderMode> clientEvaluate;
+	@org.jetbrains.annotations.Nullable
+	private static Consumer<PokedollBlockEntity> clientRemesh;
+
+	/**
+	 * @param track    called when a doll gets a client level (start deciding its render mode each tick)
+	 * @param untrack  called when a client doll is removed
+	 * @param evaluate the render mode a doll should be in right now
+	 * @param remesh   marks the doll's chunk section dirty after a snapshot change
+	 */
+	public static void setClientRenderHooks(Consumer<PokedollBlockEntity> track, Consumer<PokedollBlockEntity> untrack,
+											Function<PokedollBlockEntity, DollRenderMode> evaluate, Consumer<PokedollBlockEntity> remesh) {
+		clientTrack = track;
+		clientUntrack = untrack;
+		clientEvaluate = evaluate;
+		clientRemesh = remesh;
+	}
+
 	public PokedollBlockEntity(BlockPos pos, BlockState state) {
 		super(BlockEntityRegistry.POKEDOLL_BLOCK_ENTITY.get(), pos, state);
 		for (ModelFlag flag : ModelFlag.values()) {
 			flags.put(flag, false);
 		}
+	}
+
+	@Override
+	public void setLevel(Level level) {
+		super.setLevel(level);
+		if (level.isClientSide() && clientTrack != null) clientTrack.accept(this);
+	}
+
+	@Override
+	public void setRemoved() {
+		super.setRemoved();
+		if (this.level != null && this.level.isClientSide() && clientUntrack != null) clientUntrack.accept(this);
+	}
+
+	/** Client: which path draws this doll right now. */
+	public DollRenderMode renderMode() {
+		return this.renderMode;
+	}
+
+	/** Thread-safe view for chunk compiles; see {@link DollRenderSnapshot}. */
+	public DollRenderSnapshot renderSnapshot() {
+		return this.renderSnapshot;
+	}
+
+	/**
+	 * Fabric's {@code RenderDataBlockEntity#getRenderData} (interface-injected into {@code BlockEntity} by
+	 * Fabric API, so this is a real override there and a plain method on the other loaders; deliberately no
+	 * {@code @Override}). Hands the chunk compiler the same snapshot {@link #renderSnapshot()} does.
+	 */
+	public Object getRenderData() {
+		return this.renderSnapshot;
+	}
+
+	/** Game time of the last squish, or -1. */
+	public long squishStartTick() {
+		return this.squishStartTick;
+	}
+
+	/** The flags currently set, as a fresh set. */
+	public Set<ModelFlag> activeFlags() {
+		Set<ModelFlag> active = EnumSet.noneOf(ModelFlag.class);
+		for (Map.Entry<ModelFlag, Boolean> entry : this.flags.entrySet()) {
+			if (Boolean.TRUE.equals(entry.getValue())) active.add(entry.getKey());
+		}
+		return active;
+	}
+
+	/**
+	 * Client: re-decides the render mode (via the installed hook) and republishes the snapshot. Called after
+	 * every data (re)load, so the first chunk compile after a doll's data arrives already knows its path.
+	 */
+	private void refreshClientRender() {
+		if (this.level == null || !this.level.isClientSide()) return;
+		applyClientRenderMode(clientEvaluate != null ? clientEvaluate.apply(this) : DollRenderMode.LIVE, true);
+	}
+
+	/**
+	 * Client: adopts {@code mode}, and when that (or the doll's identity) changed what the chunk mesh should
+	 * contain, publishes a new snapshot and asks for the section to be rebuilt. A no-op when nothing changed,
+	 * so the per-tick re-evaluation is free for settled dolls.
+	 */
+	public void applyClientRenderMode(DollRenderMode mode) {
+		applyClientRenderMode(mode, false);
+	}
+
+	/**
+	 * @param identityChanged whether pokemon/flags may have changed since the last snapshot (a data reload).
+	 *                        The per-tick re-evaluation passes false: with the mode unchanged too, the snapshot
+	 *                        is known to be current and nothing is allocated or compared.
+	 */
+	private void applyClientRenderMode(DollRenderMode mode, boolean identityChanged) {
+		boolean baked = mode == DollRenderMode.BAKED;
+		if (!identityChanged && mode == this.renderMode && this.renderSnapshot.baked() == baked) return;
+		this.renderMode = mode;
+		DollRenderSnapshot next = new DollRenderSnapshot(this.pokemon, activeFlags(), baked);
+		if (next.equals(this.renderSnapshot)) return;
+		this.renderSnapshot = next;
+		this.renderDataVersion++;
+		if (this.level != null && this.level.isClientSide() && clientRemesh != null) clientRemesh.accept(this);
 	}
 
 	@Override
@@ -349,6 +471,7 @@ public class PokedollBlockEntity extends BlockEntity implements GeoBlockEntity, 
 					? net.minecraft.resources.ResourceLocation.tryParse(tag.getString("trappedWith"))
 					: null;
 		}
+		refreshClientRender();
 	}
 
 	@Override

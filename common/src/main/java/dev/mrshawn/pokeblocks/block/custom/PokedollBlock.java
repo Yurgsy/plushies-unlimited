@@ -92,9 +92,16 @@ public class PokedollBlock extends BaseEntityBlock implements EntityBlock, Simpl
 		return null;
 	}
 
+	/**
+	 * MODEL, not ENTITYBLOCK_ANIMATED: still dolls are baked into the chunk mesh by the block's baked model
+	 * ({@code ChunkDollModel}, installed per loader), while the GeckoLib block-entity renderer stays registered
+	 * and draws only the dolls that are currently moving. Vanilla renders block entities regardless of the
+	 * render shape, so both paths coexist; {@link dev.mrshawn.pokeblocks.block.entity.DollRenderMode} says
+	 * which one a given doll takes.
+	 */
 	@Override
 	public RenderShape getRenderShape(BlockState state) {
-		return RenderShape.ENTITYBLOCK_ANIMATED;
+		return RenderShape.MODEL;
 	}
 
 	@Override

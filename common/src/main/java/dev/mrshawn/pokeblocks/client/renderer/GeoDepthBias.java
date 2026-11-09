@@ -15,8 +15,11 @@ import java.util.WeakHashMap;
 
 /**
  * Render-time depth-bias that fixes GeckoLib z-fighting <em>without touching any {@code .geo.json}</em>.
- * The render-pipeline hook lives in {@code dev.mrshawn.pokeblocks.mixin.GeoRendererDepthBiasMixin};
- * this class detects which cubes fight and nudges only those apart in depth.
+ * Our renderers ({@code CullAwareGeoBlockRenderer} and the doll item renderers) override GeckoLib's
+ * {@code actuallyRender} to pass their buffer through {@link #wrap}; this class detects which cubes fight
+ * and nudges only those apart in depth. (An earlier {@code @ModifyArgs} mixin on GeckoLib's own
+ * {@code super.actuallyRender} call never applied: Mixin needs the invoked method's full descriptor to build
+ * its argument accessor, and that descriptor contains loader-mapped Minecraft types.)
  *
  * <p><b>The problem.</b> The bundled dolls and figurines layer cubes that sit at (nearly) the same
  * depth — thin decals laid flush on a body surface, or a shell modelled concentric with the body
@@ -139,7 +142,7 @@ public final class GeoDepthBias {
      * compared within the same transform group (rotation + pivot), where a plain axis-aligned bounds
      * test is valid — matching how the cubes are actually transformed at render time.
      */
-    static int[] computeRanks(List<GeoCube> cubes) {
+    public static int[] computeRanks(List<GeoCube> cubes) {
         int n = cubes.size();
         int[] ranks = new int[n];
         if (n < 2) return ranks;

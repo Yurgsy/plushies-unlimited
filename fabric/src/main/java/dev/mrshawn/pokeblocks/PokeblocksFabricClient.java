@@ -2,7 +2,10 @@ package dev.mrshawn.pokeblocks;
 
 import dev.mrshawn.pokeblocks.addon.PokeblocksAddons;
 import dev.mrshawn.pokeblocks.addon.PokeblocksFabricAddon;
+import dev.mrshawn.pokeblocks.client.FabricChunkDollModel;
 import dev.mrshawn.pokeblocks.client.PokeblocksClient;
+import dev.mrshawn.pokeblocks.client.renderer.chunk.ChunkDollModel;
+import dev.mrshawn.pokeblocks.registry.BlockRegistry;
 import dev.mrshawn.pokeblocks.client.renderer.atlas.DollRenderBatch;
 import dev.mrshawn.pokeblocks.client.renderer.atlas.DollTextureAtlas;
 import dev.mrshawn.pokeblocks.compendium.ClientCompendiumSync;
@@ -18,6 +21,7 @@ import dev.mrshawn.pokeblocks.trapped.surgery.DollSurgery;
 import dev.mrshawn.pokeblocks.trapped.surgery.SurgeryPayloads;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -25,6 +29,8 @@ import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.resources.PreparableReloadListener;
@@ -39,6 +45,17 @@ public final class PokeblocksFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         PokeblocksClient.registerRenderers(BlockEntityRenderers::register);
         PokeblocksClient.registerEntityRenderers(EntityRendererRegistry::register);
+
+        // Chunk-mesh dolls: every pokedoll block state bakes to the doll model that reads the block entity
+        // (see ChunkDollModel). The item variant is untouched; the item renders through GeckoLib.
+        ModelLoadingPlugin.register(pluginContext -> pluginContext.modifyModelAfterBake().register((model, context) -> {
+            ModelResourceLocation id = context.topLevelId();
+            if (id != null && !"inventory".equals(id.getVariant())
+                    && id.id().equals(BuiltInRegistries.BLOCK.getKey(BlockRegistry.POKEDOLL_BLOCK.get()))) {
+                return FabricChunkDollModel.INSTANCE;
+            }
+            return model;
+        }));
 
         // Optional Trinkets support: register the doll's head-slot renderer only when Trinkets is
         // installed. The isModLoaded() guard keeps the Trinkets-referencing TrinketsIntegration class

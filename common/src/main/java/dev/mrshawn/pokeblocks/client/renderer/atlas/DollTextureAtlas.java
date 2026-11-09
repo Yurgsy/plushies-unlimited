@@ -67,7 +67,7 @@ public final class DollTextureAtlas implements PreparableReloadListener {
 
 	@Nullable
 	private TextureAtlas atlas;
-	private Set<ResourceLocation> translucentSprites = Set.of();
+	private volatile Set<ResourceLocation> translucentSprites = Set.of();
 	/** Texture location to its entry; an empty value records "not in the atlas" so misses are cheap too. */
 	private final Map<ResourceLocation, Optional<Entry>> lookups = new HashMap<>();
 	@Nullable
@@ -107,6 +107,15 @@ public final class DollTextureAtlas implements PreparableReloadListener {
 		TextureAtlasSprite sprite = this.atlas.getSprite(spriteId);
 		if (sprite == null || MissingTextureAtlasSprite.getLocation().equals(sprite.contents().name())) return null;
 		return new Entry(sprite, this.translucentSprites.contains(spriteId) ? translucentRenderType() : cutoutRenderType());
+	}
+
+	/**
+	 * Whether the texture behind {@code spriteId} has partial alpha and needs a blending render type. The
+	 * classification is done once per stitch; the chunk-mesh doll path asks this to pick between the
+	 * cutout and translucent chunk layers for the same textures in the block atlas. Any thread.
+	 */
+	public static boolean isTranslucent(ResourceLocation spriteId) {
+		return INSTANCE.translucentSprites.contains(spriteId);
 	}
 
 	/** The shared type for atlas textures without partial alpha (no blending, no per-frame quad sort). */

@@ -31,6 +31,12 @@ public final class ActiveLaserDots {
 	private static long lastRefreshMs = Long.MIN_VALUE;
 	private static List<Vec3> dots = List.of();
 
+	/** Whether any laser dot is active at all; cheap gate before per-doll distance checks. */
+	public static boolean hasAny() {
+		refresh();
+		return !dots.isEmpty();
+	}
+
 	/** The nearest laser dot within {@code radius} of {@code center}, or {@code null} if none. */
 	public static Vec3 nearestWithin(Vec3 center, double radius) {
 		refresh();

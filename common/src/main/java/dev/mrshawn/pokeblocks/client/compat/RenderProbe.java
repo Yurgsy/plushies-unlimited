@@ -12,6 +12,11 @@ public final class RenderProbe {
 	public static int blockEntities;
 	/** ...of which went into the dolls' own atlas batch ({@code DollRenderBatch}) instead of the passed buffer. */
 	public static int batchedBlockEntities;
+	/**
+	 * ...of which were pokedolls already sitting in their chunk section's mesh ({@code DollRenderMode.BAKED}), so
+	 * the renderer only acknowledged them. Counted in {@link #blockEntities} too: the doll was framed and drawn.
+	 */
+	public static int bakedBlockEntities;
 	/** Pokedoll item renders: GUI slots, hands, item frames, dropped items, worn on heads. */
 	public static int dollItems;
 	/** Walking figurine entities rendered. */
@@ -22,6 +27,7 @@ public final class RenderProbe {
 	public static void reset() {
 		blockEntities = 0;
 		batchedBlockEntities = 0;
+		bakedBlockEntities = 0;
 		dollItems = 0;
 		figurineEntities = 0;
 	}

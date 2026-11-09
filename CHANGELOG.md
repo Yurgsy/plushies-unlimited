@@ -8,6 +8,13 @@ notifications"). Write the notes for the build you are about to push at the top,
 ## 2.0.0. — JEI integration
 
 - Added JEI support
+- Big performance fix for doll-heavy builds: placed dolls that are standing still are now drawn as
+  part of the chunk itself, like ordinary blocks, instead of each one being redrawn every frame. A
+  wall of hundreds of dolls costs about as much as a wall of fences. A doll switches back to the
+  per-frame renderer only while it needs to move (squeaking, turning toward the compendium camera or
+  a laser dot, or because its model is actually animated or gigantic). It looks the same either way.
+  The old behaviour can be forced back with `chunk_mesh_dolls=false` in the new client-side
+  `config/Pokeblocks/client.properties` (re-read on F3+T).
 - Trapping a doll is now an operation! Taking a doll + explosive out of the crafting grid opens a
   Doll Surgery minigame: snip the stitches, tweezer out the stuffing, slide the explosive in (slowly!),
   pack the stuffing back and sew it shut, all without touching the sides. Every bump pulls at the
