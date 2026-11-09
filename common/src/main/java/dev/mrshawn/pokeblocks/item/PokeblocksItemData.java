@@ -1,12 +1,15 @@
 package dev.mrshawn.pokeblocks.item;
 
 import dev.mrshawn.pokeblocks.PokeblocksCommon;
+import dev.mrshawn.pokeblocks.PokeblocksLog;
+import dev.mrshawn.pokeblocks.PokeblocksServerLifecycle;
 import dev.mrshawn.pokeblocks.block.custom.decorative.DecorativeDefinition;
 import dev.mrshawn.pokeblocks.constants.ModSettings;
 import dev.mrshawn.pokeblocks.pokemon.FigurineFlag;
 import dev.mrshawn.pokeblocks.pokemon.ModelFlag;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -180,7 +183,33 @@ public final class PokeblocksItemData {
 			String value = tag.getString(key);
 			if (!value.isEmpty()) return value;
 		}
+		if (tag == null && KEY_POKEMON.equals(key)) {
+			warnBareDollOnce();
+		}
 		return fallback;
+	}
+
+	// Set once the bare-doll warning has been logged; the check stays a single volatile read afterwards.
+	private static volatile boolean warnedBareDoll;
+
+	/**
+	 * A pokedoll stack with no {@code BLOCK_ENTITY_DATA} at all silently becomes the
+	 * {@link ModSettings#DEFAULT_POKEMON}. That is deliberate (it keeps old items and lazy {@code /give}s
+	 * working) but it is also the most common mistake in a third-party loot table: a bare
+	 * {@code pokeblocks:pokedoll} entry. So the first time the <em>server</em> reads such a stack we log
+	 * one warning per session pointing at the right tools. Client-side reads (tooltips, rendering) stay
+	 * silent — they would fire on every client for the same stack and are not the pack author's log.
+	 * The logical side is told apart by the server thread: cheap, and needs no level or client class.
+	 */
+	private static void warnBareDollOnce() {
+		if (warnedBareDoll) return;
+		MinecraftServer server = PokeblocksServerLifecycle.currentServer();
+		if (server == null || !server.isSameThread()) return;
+		warnedBareDoll = true;
+		PokeblocksLog.LOGGER.warn("[Pokeblocks] A pokedoll item with no block_entity_data was read; it falls back to the default doll '{}'. "
+				+ "Loot tables and commands should set the doll explicitly: use minecraft:set_components with block_entity_data "
+				+ "{id:\"pokeblocks:pokedoll\",pokemon:\"<name>\"} or the pokeblocks:random_doll loot function (see wiki/Loot-and-Datapacks). "
+				+ "This warning is logged once per session.", ModSettings.DEFAULT_POKEMON);
 	}
 
 	/** Reads the set of flags stored as {@code true} on the stack. */

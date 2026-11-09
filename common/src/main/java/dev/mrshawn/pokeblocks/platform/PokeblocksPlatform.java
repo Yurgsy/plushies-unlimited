@@ -1,5 +1,6 @@
 package dev.mrshawn.pokeblocks.platform;
 
+import net.minecraft.advancements.critereon.ItemSubPredicate;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 
 import java.util.function.Supplier;
 
@@ -27,6 +29,10 @@ public interface PokeblocksPlatform {
     <T extends CreativeModeTab> Supplier<T> registerCreativeModeTab(String id, Supplier<T> tab);
     <T extends SoundEvent> Supplier<T> registerSound(String id, Supplier<T> sound);
     <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String id, Supplier<T> serializer);
+    /** Registers a loot item function type ({@code "function": "pokeblocks:<id>"} in loot tables). */
+    <T extends LootItemFunctionType<?>> Supplier<T> registerLootFunctionType(String id, Supplier<T> type);
+    /** Registers an item sub-predicate type ({@code "predicates": {"pokeblocks:<id>": {...}}} in item predicates). */
+    <T extends ItemSubPredicate.Type<?>> Supplier<T> registerItemSubPredicateType(String id, Supplier<T> type);
 
     CreativeModeTab.Builder newCreativeTabBuilder();
 

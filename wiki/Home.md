@@ -12,3 +12,4 @@ Everything is server-side — admins edit files under `config/Pokeblocks/` and r
 - [Commands](Commands) — Every `/pokeblocks` subcommand: giving items, inspecting dolls, hot-reloading config-backed data, and rebuilding or re-pushing the served pack.
 - [Compendiums](Compendiums) — The craftable Doll/Figurine Compendium books: how per-player collection tracking works and where entry descriptions come from.
 - [Pokedoll Phone](Pokedoll-Phone) — The ringing phone gadget and its buried-doll dig minigame: calls, dig sites, rewards, and the `[phone]` config knobs.
+- [Loot & Datapacks](Loot-and-Datapacks) — Putting dolls in your own loot tables and advancements: the canonical `block_entity_data` component, the `pokeblocks:random_doll` / `pokeblocks:random_figurine` loot functions and the `pokeblocks:doll` item predicate.

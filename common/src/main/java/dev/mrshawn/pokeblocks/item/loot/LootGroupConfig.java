@@ -5,7 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonSyntaxException;
-import dev.mrshawn.pokeblocks.PokeblocksCommon;
+import dev.mrshawn.pokeblocks.PokeblocksLog;
 import dev.mrshawn.pokeblocks.config.PokeblocksConfig;
 import dev.mrshawn.pokeblocks.config.PokeblocksConfigFiles;
 import dev.mrshawn.pokeblocks.item.DollRarityOverrides;
@@ -40,7 +40,7 @@ public class LootGroupConfig {
 
 		String content = PokeblocksConfigFiles.readConfigContent(configPath, "loot_groups.json");
 		if (content == null) {
-			PokeblocksCommon.LOGGER.info("[Pokeblocks] No loot_groups.json found, skipping loot groups");
+			PokeblocksLog.LOGGER.info("[Pokeblocks] No loot_groups.json found, skipping loot groups");
 			return;
 		}
 
@@ -49,20 +49,20 @@ public class LootGroupConfig {
 			try {
 				rootEl = JsonParser.parseString(content);
 			} catch (JsonSyntaxException e) {
-				PokeblocksCommon.LOGGER.error("[Pokeblocks] {} is not valid JSON ({}). Fix the syntax or delete the file to regenerate the default. No loot groups loaded.",
+				PokeblocksLog.LOGGER.error("[Pokeblocks] {} is not valid JSON ({}). Fix the syntax or delete the file to regenerate the default. No loot groups loaded.",
 						configPath, e.getMessage());
 				return;
 			}
 
 			if (rootEl == null || !rootEl.isJsonObject()) {
-				PokeblocksCommon.LOGGER.error("[Pokeblocks] {} must be a JSON object starting with '{{' (found {}). Delete the file to regenerate the default. No loot groups loaded.",
+				PokeblocksLog.LOGGER.error("[Pokeblocks] {} must be a JSON object starting with '{{' (found {}). Delete the file to regenerate the default. No loot groups loaded.",
 						configPath, describeJson(rootEl));
 				return;
 			}
 
 			JsonObject root = rootEl.getAsJsonObject();
 			if (!root.has("groups") || !root.get("groups").isJsonObject()) {
-				PokeblocksCommon.LOGGER.info("[Pokeblocks] loot_groups.json has no 'groups' object, skipping loot groups");
+				PokeblocksLog.LOGGER.info("[Pokeblocks] loot_groups.json has no 'groups' object, skipping loot groups");
 				return;
 			}
 
@@ -70,15 +70,15 @@ public class LootGroupConfig {
 			for (Map.Entry<String, JsonElement> entry : groupsObj.entrySet()) {
 				String name = entry.getKey();
 				if (!entry.getValue().isJsonObject()) {
-					PokeblocksCommon.LOGGER.error("[Pokeblocks] Loot group '{}' is not an object, skipping", name);
+					PokeblocksLog.LOGGER.error("[Pokeblocks] Loot group '{}' is not an object, skipping", name);
 					continue;
 				}
 				groups.addAll(parseGroupEntry(name, entry.getValue().getAsJsonObject()));
 			}
 
-			PokeblocksCommon.LOGGER.info("[Pokeblocks] Loaded {} loot group(s): {}", groups.size(), groupNames());
+			PokeblocksLog.LOGGER.info("[Pokeblocks] Loaded {} loot group(s): {}", groups.size(), groupNames());
 		} catch (Exception e) {
-			PokeblocksCommon.LOGGER.error("[Pokeblocks] Failed to load loot_groups.json: {}", e.toString());
+			PokeblocksLog.LOGGER.error("[Pokeblocks] Failed to load loot_groups.json: {}", e.toString());
 		}
 	}
 
@@ -93,7 +93,7 @@ public class LootGroupConfig {
 	private static List<LootGroup> parseGroupEntry(String name, JsonObject obj) {
 		if (obj.has("tiers")) {
 			if (!obj.get("tiers").isJsonArray()) {
-				PokeblocksCommon.LOGGER.error("[Pokeblocks] Loot group '{}' has a non-array 'tiers', skipping", name);
+				PokeblocksLog.LOGGER.error("[Pokeblocks] Loot group '{}' has a non-array 'tiers', skipping", name);
 				return List.of();
 			}
 
@@ -104,7 +104,7 @@ public class LootGroupConfig {
 			for (int i = 0; i < tierArray.size(); i++) {
 				JsonElement tierEl = tierArray.get(i);
 				if (!tierEl.isJsonObject()) {
-					PokeblocksCommon.LOGGER.error("[Pokeblocks] Tier #{} of loot group '{}' is not an object, skipping", i, name);
+					PokeblocksLog.LOGGER.error("[Pokeblocks] Tier #{} of loot group '{}' is not an object, skipping", i, name);
 					continue;
 				}
 				JsonObject tierObj = tierEl.getAsJsonObject();
@@ -144,7 +144,7 @@ public class LootGroupConfig {
 				if (id != null) {
 					tables.add(id);
 				} else {
-					PokeblocksCommon.LOGGER.error("[Pokeblocks] Invalid loot table id '{}' in loot group '{}'", raw, name);
+					PokeblocksLog.LOGGER.error("[Pokeblocks] Invalid loot table id '{}' in loot group '{}'", raw, name);
 				}
 			}
 		}
@@ -163,18 +163,18 @@ public class LootGroupConfig {
 				if (flag != null) {
 					flags.add(flag);
 				} else {
-					PokeblocksCommon.LOGGER.error("[Pokeblocks] Unknown flag '{}' in loot group '{}' doll entry: {}", words[i], name, cleaned);
+					PokeblocksLog.LOGGER.error("[Pokeblocks] Unknown flag '{}' in loot group '{}' doll entry: {}", words[i], name, cleaned);
 				}
 			}
 			dollKeys.add(DollRarityOverrides.buildKey(pokemon, flags));
 		}
 
 		if (tables.isEmpty() && wildcards.isEmpty()) {
-			PokeblocksCommon.LOGGER.error("[Pokeblocks] Loot group '{}' has no valid loot tables, skipping", name);
+			PokeblocksLog.LOGGER.error("[Pokeblocks] Loot group '{}' has no valid loot tables, skipping", name);
 			return null;
 		}
 		if (dollKeys.isEmpty()) {
-			PokeblocksCommon.LOGGER.error("[Pokeblocks] Loot group '{}' has no dolls assigned, skipping", name);
+			PokeblocksLog.LOGGER.error("[Pokeblocks] Loot group '{}' has no dolls assigned, skipping", name);
 			return null;
 		}
 
@@ -195,12 +195,12 @@ public class LootGroupConfig {
 		try {
 			float value = obj.get("drop_chance").getAsFloat();
 			if (value < 0.0f || value > 1.0f) {
-				PokeblocksCommon.LOGGER.error("[Pokeblocks] Loot group '{}' drop_chance {} is outside 0.0–1.0, using global default", name, value);
+				PokeblocksLog.LOGGER.error("[Pokeblocks] Loot group '{}' drop_chance {} is outside 0.0–1.0, using global default", name, value);
 				return null;
 			}
 			return value;
 		} catch (Exception e) {
-			PokeblocksCommon.LOGGER.error("[Pokeblocks] Loot group '{}' has an invalid drop_chance, using global default", name);
+			PokeblocksLog.LOGGER.error("[Pokeblocks] Loot group '{}' has an invalid drop_chance, using global default", name);
 			return null;
 		}
 	}

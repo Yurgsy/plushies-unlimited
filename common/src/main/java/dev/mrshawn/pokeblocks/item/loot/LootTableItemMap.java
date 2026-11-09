@@ -3,16 +3,12 @@ package dev.mrshawn.pokeblocks.item.loot;
 import dev.mrshawn.pokeblocks.PokeblocksCommon;
 import dev.mrshawn.pokeblocks.config.PokeblocksConfig;
 import dev.mrshawn.pokeblocks.item.DollRarity;
-import dev.mrshawn.pokeblocks.item.DollRarityOverrides;
 import dev.mrshawn.pokeblocks.item.PokeblocksItemData;
-import dev.mrshawn.pokeblocks.item.RarityScoreCalculator;
-import dev.mrshawn.pokeblocks.item.RarityScoreCalculator.DollVariant;
 import dev.mrshawn.pokeblocks.item.custom.DecorativeItem;
 import dev.mrshawn.pokeblocks.item.custom.FigurineItem;
 import dev.mrshawn.pokeblocks.item.custom.PokedollItem;
 import dev.mrshawn.pokeblocks.pokemon.ModelFlag;
 import dev.mrshawn.pokeblocks.registry.DecorativeRegistry;
-import dev.mrshawn.pokeblocks.registry.FigurineRegistry;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
@@ -45,24 +41,14 @@ public class LootTableItemMap {
      * @return map of group name to its loot entries (default pool under {@link #DEFAULT_GROUP})
      */
     public static Map<String, List<LootEntry>> build(Set<ModelFlag> excludedFlags) {
-        List<DollVariant> variants = RarityScoreCalculator.computeAllVariants(excludedFlags);
         Map<String, List<LootEntry>> grouped = new LinkedHashMap<>();
         grouped.put(DEFAULT_GROUP, new ArrayList<>());
 
-        for (DollVariant variant : variants) {
-            if (variant.rarity() == DollRarity.NONE) continue;
-            if (PokeblocksConfig.isDollExcludedFromLoot(variant.pokemon(), variant.flags())) continue;
-
-            // Convert fractional weight to integer, scaling to preserve relative differences
-            int lootWeight = Math.max(1, (int) (variant.weight() * 100));
-
-            Map<ModelFlag, Boolean> flagMap = new EnumMap<>(ModelFlag.class);
-            for (ModelFlag flag : ModelFlag.values()) {
-                flagMap.put(flag, variant.flags().contains(flag));
-            }
-
-            ItemStack stack = PokedollItem.createPokedoll(variant.pokemon(), flagMap);
-            addToGroup(grouped, variant.pokemon(), variant.flags(), new LootEntry(stack, lootWeight));
+        // Dolls: the eligible variants, their weights and their group routing all come from
+        // DollLootCandidates so the pokeblocks:random_doll loot function rolls exactly this distribution.
+        for (DollLootCandidates.DollCandidate candidate : DollLootCandidates.dolls(excludedFlags)) {
+            ItemStack stack = PokedollItem.createPokedoll(candidate.pokemon(), candidate.flags().toArray(ModelFlag[]::new));
+            grouped.computeIfAbsent(candidate.group(), k -> new ArrayList<>()).add(new LootEntry(stack, candidate.weight()));
         }
 
         // Add decorative block entries. Rarity and flag-variant enumeration are resolved through
@@ -85,21 +71,16 @@ public class LootTableItemMap {
                 if (rarity == null || rarity == DollRarity.NONE) continue;
                 if (PokeblocksConfig.isDollExcludedFromLoot(id, flags)) continue;
 
-                int lootWeight = Math.max(1, (int) (rarity.getWeight() * 100));
+                int lootWeight = DollLootCandidates.lootWeight(rarity.getWeight());
                 ItemStack stack = DecorativeItem.createStack(decorative.item().get(), blockEntityId, flags);
                 addToGroup(grouped, id, flags, new LootEntry(stack, lootWeight));
             }
         }
 
-        // Add figurine entries based on doll_rarity.json overrides
-        for (String figurine : FigurineRegistry.ALL_FIGURINES) {
-            DollRarity rarity = DollRarityOverrides.getOverride(figurine, EnumSet.noneOf(ModelFlag.class));
-            if (rarity == null || rarity == DollRarity.NONE) continue;
-            if (PokeblocksConfig.isDollExcludedFromLoot(figurine, EnumSet.noneOf(ModelFlag.class))) continue;
-
-            int lootWeight = Math.max(1, (int) (rarity.getWeight() * 100));
-            ItemStack stack = FigurineItem.createFigurine(figurine);
-            addToGroup(grouped, figurine, EnumSet.noneOf(ModelFlag.class), new LootEntry(stack, lootWeight));
+        // Figurines: likewise shared with pokeblocks:random_figurine.
+        for (DollLootCandidates.FigurineCandidate candidate : DollLootCandidates.figurines()) {
+            ItemStack stack = FigurineItem.createFigurine(candidate.figurine());
+            grouped.computeIfAbsent(candidate.group(), k -> new ArrayList<>()).add(new LootEntry(stack, candidate.weight()));
         }
 
         int total = grouped.values().stream().mapToInt(List::size).sum();
