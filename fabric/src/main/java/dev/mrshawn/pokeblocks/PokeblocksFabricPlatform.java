@@ -2,6 +2,7 @@ package dev.mrshawn.pokeblocks;
 
 import dev.mrshawn.pokeblocks.platform.PokeblocksPlatform;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.advancements.critereon.ItemSubPredicate;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,6 +16,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 
 import java.util.function.Supplier;
 
@@ -52,6 +54,16 @@ public class PokeblocksFabricPlatform implements PokeblocksPlatform {
     @Override
     public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String id, Supplier<T> serializer) {
         return registerSupplier(BuiltInRegistries.RECIPE_SERIALIZER, id, serializer);
+    }
+
+    @Override
+    public <T extends LootItemFunctionType<?>> Supplier<T> registerLootFunctionType(String id, Supplier<T> type) {
+        return registerSupplier(BuiltInRegistries.LOOT_FUNCTION_TYPE, id, type);
+    }
+
+    @Override
+    public <T extends ItemSubPredicate.Type<?>> Supplier<T> registerItemSubPredicateType(String id, Supplier<T> type) {
+        return registerSupplier(BuiltInRegistries.ITEM_SUB_PREDICATE_TYPE, id, type);
     }
 
     @Override

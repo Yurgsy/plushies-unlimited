@@ -1,6 +1,7 @@
 package dev.mrshawn.pokeblocks;
 
 import dev.mrshawn.pokeblocks.platform.PokeblocksPlatform;
+import net.minecraft.advancements.critereon.ItemSubPredicate;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -10,6 +11,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
 
 import java.util.function.Supplier;
 
@@ -47,6 +49,16 @@ public class PokeblocksNeoForgePlatform implements PokeblocksPlatform {
     @Override
     public <T extends RecipeSerializer<?>> Supplier<T> registerRecipeSerializer(String id, Supplier<T> serializer) {
         return PokeblocksNeoForge.RECIPE_SERIALIZERS.register(id, serializer);
+    }
+
+    @Override
+    public <T extends LootItemFunctionType<?>> Supplier<T> registerLootFunctionType(String id, Supplier<T> type) {
+        return PokeblocksNeoForge.LOOT_FUNCTION_TYPES.register(id, type);
+    }
+
+    @Override
+    public <T extends ItemSubPredicate.Type<?>> Supplier<T> registerItemSubPredicateType(String id, Supplier<T> type) {
+        return PokeblocksNeoForge.ITEM_SUB_PREDICATE_TYPES.register(id, type);
     }
 
     @Override

@@ -30,6 +30,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.storage.loot.functions.LootItemFunctionType;
+import net.minecraft.advancements.critereon.ItemSubPredicate;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.storage.loot.LootPool;
@@ -58,6 +60,8 @@ public final class PokeblocksNeoForge {
 	public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(Registries.ITEM, PokeblocksCommon.MOD_ID);
 	public static final DeferredRegister<SoundEvent> SOUND_EVENTS = DeferredRegister.create(Registries.SOUND_EVENT, PokeblocksCommon.MOD_ID);
 	public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, PokeblocksCommon.MOD_ID);
+	public static final DeferredRegister<LootItemFunctionType<?>> LOOT_FUNCTION_TYPES = DeferredRegister.create(Registries.LOOT_FUNCTION_TYPE, PokeblocksCommon.MOD_ID);
+	public static final DeferredRegister<ItemSubPredicate.Type<?>> ITEM_SUB_PREDICATE_TYPES = DeferredRegister.create(Registries.ITEM_SUB_PREDICATE_TYPE, PokeblocksCommon.MOD_ID);
 
 	public PokeblocksNeoForge(IEventBus modEventBus) {
 		BLOCKS.register(modEventBus);
@@ -67,6 +71,8 @@ public final class PokeblocksNeoForge {
 		ITEMS.register(modEventBus);
 		SOUND_EVENTS.register(modEventBus);
 		RECIPE_SERIALIZERS.register(modEventBus);
+		LOOT_FUNCTION_TYPES.register(modEventBus);
+		ITEM_SUB_PREDICATE_TYPES.register(modEventBus);
 
 		PokeblocksCommon.doRegistrations();
 
