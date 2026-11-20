@@ -75,4 +75,10 @@ as an artifact for 30 days.
 
 * **Original Author**: Shawn11564 (MrShawn)
 * **Contributors**: KaptainWutax, Yurgsy
-* **License**: CC BY-NC-SA 4.0
+* **License**: [CC BY-NC-SA 4.0](LICENSE). This covers the code and all assets. You may share and
+  adapt them for non-commercial purposes if you credit the authors and release your changes under
+  the same license.
+
+Pokémon and all related names, designs and trademarks belong to Nintendo, Game Freak, Creatures Inc.
+and The Pokémon Company. They are not covered by this license. Pokeblocks is an unofficial fan
+project and is not affiliated with or endorsed by them.
