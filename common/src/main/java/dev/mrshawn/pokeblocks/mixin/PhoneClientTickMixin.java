@@ -3,6 +3,7 @@ package dev.mrshawn.pokeblocks.mixin;
 import dev.mrshawn.pokeblocks.client.phone.DigSiteParticles;
 import dev.mrshawn.pokeblocks.client.trapped.DollSurgeryHarness;
 import dev.mrshawn.pokeblocks.client.bench.DollWallBenchmark;
+import dev.mrshawn.pokeblocks.client.bench.ItemCenteringCheck;
 import dev.mrshawn.pokeblocks.client.renderer.chunk.DollRenderModes;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,5 +29,7 @@ public abstract class PhoneClientTickMixin {
 		DollSurgeryHarness.tick((Minecraft) (Object) this);
 		// Dormant unless tools/doll_wall_bench.py armed it (pokeblocks-doll-wall-bench.json).
 		DollWallBenchmark.tick((Minecraft) (Object) this);
+		// Dormant unless tools/item_centering_check.py armed it (pokeblocks-item-centering-check.json).
+		ItemCenteringCheck.tick((Minecraft) (Object) this);
 	}
 }

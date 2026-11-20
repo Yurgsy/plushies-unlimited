@@ -128,3 +128,17 @@ python tools/doll_wall_bench.py                       # 20x8 wall, 10 s per phas
 python tools/doll_wall_bench.py --width 40 --height 10 --seconds 15
 python tools/doll_wall_bench.py --loader neoforge
 ```
+
+## `item_centering_check.py` - how items sit in their slot
+
+Launches a dev client, draws every decoration item (plus vanilla stone and a doll as references)
+through the real GUI item path in a grid, screenshots it and measures how far each item sits from its
+slot centre and how big it is, in slot pixels (a slot is 16). Fails any item more than `--max-offset`
+(default 1.0) off centre horizontally. Run it after changing item display transforms
+(`GeneratedResourcePack`) or the item renderers. `build/item-centering-check/` gets the result JSON
+and the screenshot.
+
+```bash
+python tools/item_centering_check.py                  # Fabric
+python tools/item_centering_check.py --loader neoforge
+```
