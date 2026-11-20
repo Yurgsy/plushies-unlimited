@@ -58,6 +58,23 @@ class GeoPoseTest {
 		assertNull(pose.bone("fish").rotationDeg(), "molang component skips the whole channel");
 		assertArrayEquals(new double[]{0, 1, 0}, pose.bone("fish").positionPx(), EPS);
 		assertNull(pose.bone("fin"), "a multi-keyframe timeline is motion, not a pose");
+		assertTrue(pose.hasMotion(), "a skipped time-varying channel marks the idle as moving");
+	}
+
+	@Test
+	void staticOnlyPosesReportNoMotion() throws Exception {
+		GeoPose pose = parsePose("""
+				{"animations": {"animation.idle": {"bones": {
+					"leg": {"rotation": [90, 0, 0], "scale": {"0.0": [1, 1, 1]}}
+				}}}}""");
+		assertFalse(pose.hasMotion());
+		assertFalse(GeoPose.EMPTY.hasMotion());
+		GeoPose motionOnly = parsePose("""
+				{"animations": {"animation.idle": {"bones": {
+					"fin": {"rotation": {"0.0": [0, 0, 0], "0.5": [0, 10, 0]}}
+				}}}}""");
+		assertTrue(motionOnly.hasMotion(), "motion with no static channel is still motion");
+		assertTrue(motionOnly.isEmpty(), "... but poses nothing");
 	}
 
 	@Test

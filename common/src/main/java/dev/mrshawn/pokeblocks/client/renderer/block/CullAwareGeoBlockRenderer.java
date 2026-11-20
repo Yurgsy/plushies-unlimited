@@ -1,5 +1,7 @@
 package dev.mrshawn.pokeblocks.client.renderer.block;
 
+import dev.mrshawn.pokeblocks.client.renderer.GeoDepthBias;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.mrshawn.pokeblocks.block.entity.DollBlockEntity;
@@ -93,6 +95,21 @@ public class CullAwareGeoBlockRenderer<T extends BlockEntity & GeoAnimatable & D
 
 	public CullAwareGeoBlockRenderer(GeoModel<T> model) {
 		super(model);
+	}
+
+	/**
+	 * Z-fighting fix ({@link GeoDepthBias}): the buffer GeckoLib is about to emit every cube into is wrapped so
+	 * the model's coplanar-overlapping cubes are nudged apart in depth. Overridden here (in our own renderer)
+	 * rather than injected into GeckoLib: the interface default that emits vertices can't be mixed into, and a
+	 * {@code @ModifyArgs} on the {@code super} call needs a full, loader-mapped descriptor that is fragile.
+	 * {@code defaultRender} has already resolved {@code buffer}, so it is never null here.
+	 */
+	@Override
+	public void actuallyRender(PoseStack poseStack, T animatable, BakedGeoModel model, @Nullable RenderType renderType,
+							   MultiBufferSource bufferSource, @Nullable VertexConsumer buffer, boolean isReRender, float partialTick,
+							   int packedLight, int packedOverlay, int colour) {
+		super.actuallyRender(poseStack, animatable, model, renderType, bufferSource, GeoDepthBias.wrap(buffer, this, model),
+				isReRender, partialTick, packedLight, packedOverlay, colour);
 	}
 
 	/** Call on resource reload: cached culling boxes may have been derived from fallback shapes. */

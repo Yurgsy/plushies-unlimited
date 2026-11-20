@@ -1,11 +1,15 @@
 package dev.mrshawn.pokeblocks;
 
+import dev.mrshawn.pokeblocks.client.ForgeChunkDollModel;
 import dev.mrshawn.pokeblocks.client.PokeblocksClient;
+import dev.mrshawn.pokeblocks.client.renderer.chunk.ChunkDollModel;
+import dev.mrshawn.pokeblocks.registry.BlockRegistry;
 import dev.mrshawn.pokeblocks.client.renderer.atlas.DollRenderBatch;
 import dev.mrshawn.pokeblocks.client.renderer.atlas.DollTextureAtlas;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.common.MinecraftForge;
@@ -19,6 +23,13 @@ public final class PokeblocksForgeClient {
     public static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event) {
         PokeblocksClient.registerRenderers(event::registerBlockEntityRenderer);
         PokeblocksClient.registerEntityRenderers(event::registerEntityRenderer);
+    }
+
+    // Chunk-mesh dolls: every pokedoll block state bakes to the doll model that reads the block entity
+    // (see ChunkDollModel); the JSON model is only there to keep the model loader quiet.
+    @SubscribeEvent
+    public static void modifyBakingResult(final ModelEvent.ModifyBakingResult event) {
+        ChunkDollModel.installFor(BlockRegistry.POKEDOLL_BLOCK.get(), ForgeChunkDollModel.INSTANCE, event.getModels()::put);
     }
 
     // Draw the dolls' own vertex batch once per frame, right after vanilla's block-entity pass.

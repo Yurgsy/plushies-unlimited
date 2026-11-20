@@ -49,7 +49,10 @@ public class PokedollsInMemoryPack implements PackResources {
             resources.put(entry.getKey(), entry.getValue().getBytes(StandardCharsets.UTF_8));
         }
 
-        PokeblocksLog.LOGGER.debug("Generated {} resource files", generated.size());
+        // Z-fighting is no longer fixed by rewriting geo models here; it's handled at render time by
+        // GeoRendererZFightMixin / GeoDepthBias, which nudges near-coplanar cubes apart in depth
+        // without touching the .geo.json. This pack therefore serves only the generated resources.
+        System.out.println("[Pokeblocks] Generated " + generated.size() + " resource files");
     }
 
     @Override

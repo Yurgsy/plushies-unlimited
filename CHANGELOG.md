@@ -48,7 +48,12 @@ Pokeblocks has been rebuilt from the ground up. Everything below is new since 1.
   see dolls added in newer versions.
 - Rarities, loot chances, names and descriptions live in `config/Pokeblocks/` and reload without
   a restart. Commands are all under `/pokeblocks`.
-- Dolls render much faster.
+- Datapacks can drop dolls and figurines: `pokeblocks:random_doll` and `pokeblocks:random_figurine`
+  loot functions, plus a `pokeblocks:doll` item predicate for matching them.
+- Big performance boost for doll-heavy builds: dolls that are standing still are drawn as part of
+  the chunk, like ordinary blocks, so a wall of hundreds of dolls costs about as much as a wall of
+  fences. Turn it off with `chunk_mesh_dolls=false` in `config/Pokeblocks/client.properties`.
+- Less flickering where two faces of a doll or figurine model overlap.
 
 **License**
 - Pokeblocks is now licensed under CC BY-NC-SA 4.0 (code and assets).

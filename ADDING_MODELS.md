@@ -112,6 +112,16 @@ If you provide `pokedoll_snorunt_family_animated.geo.json` without the individua
 - **Lowercase**, **underscores** for spaces (`ho_oh`, `mr_mime`).
 - Texture/animation names must match the model name (plus the same flag suffixes) exactly.
 
+## Idle animations and rendering cost
+
+A placed doll whose `animation.idle` is a **pose** (constant values or single-keyframe channels, no
+timelines, no molang) is baked into the chunk mesh like an ordinary block and costs nothing per frame,
+however many are placed. A doll whose idle has a real timeline or a molang expression visibly moves, so
+it stays on the per-frame GeckoLib renderer. Keep idle animations static unless the motion is the point;
+if a doll must move, know that a wall of them costs a wall's worth of frames. The same goes for models
+that reach more than one block past their position in any direction: they are kept on the live renderer
+so they can't be clipped at chunk-section edges.
+
 ## Hitboxes
 
 You don't configure hitboxes — the mod derives each doll's hitbox from its `.geo.json`

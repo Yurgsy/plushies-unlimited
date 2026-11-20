@@ -111,19 +111,8 @@ public final class BakedBoneMesh {
 		int q = 0;
 
 		for (GeoCube cube : cubes) {
-			Vec3 pivot = cube.pivot();
-			Vec3 rotation = cube.rotation();
-			float px = (float) (pivot.x() / 16f), py = (float) (pivot.y() / 16f), pz = (float) (pivot.z() / 16f);
-			float rx = (float) rotation.x(), ry = (float) rotation.y(), rz = (float) rotation.z();
-
-			cubeMatrix.translation(px, py, pz).rotateZ(rz).rotateY(ry).rotateX(rx).translate(-px, -py, -pz);
-			cubeNormalMatrix.identity().rotateZ(rz).rotateY(ry).rotateX(rx);
-
-			Vec3 size = cube.size();
-			int flags = 0;
-			if (size.y() == 0 || size.z() == 0) flags |= FLAT_X;
-			if (size.x() == 0 || size.z() == 0) flags |= FLAT_Y;
-			if (size.x() == 0 || size.y() == 0) flags |= FLAT_Z;
+			cubeTransform(cube, cubeMatrix, cubeNormalMatrix);
+			int flags = flatFlags(cube);
 
 			for (GeoQuad quad : cube.quads()) {
 				if (quad == null) continue;
@@ -153,6 +142,42 @@ public final class BakedBoneMesh {
 	}
 
 	/**
+	 * The cube's own transform in bone space — {@code T(pivot) · Rz·Ry·Rx · T(-pivot)} — exactly as GeckoLib's
+	 * {@code renderCube} applies it on the pose stack (translate to the pivot, rotate Z then Y then X,
+	 * translate back), plus the matching normal rotation. Shared with the chunk-mesh doll path so both
+	 * emit identical geometry.
+	 */
+	public static void cubeTransform(GeoCube cube, Matrix4f pose, Matrix3f normal) {
+		Vec3 pivot = cube.pivot();
+		Vec3 rotation = cube.rotation();
+		float px = (float) (pivot.x() / 16f), py = (float) (pivot.y() / 16f), pz = (float) (pivot.z() / 16f);
+		float rx = (float) rotation.x(), ry = (float) rotation.y(), rz = (float) rotation.z();
+		pose.translation(px, py, pz).rotateZ(rz).rotateY(ry).rotateX(rx).translate(-px, -py, -pz);
+		normal.identity().rotateZ(rz).rotateY(ry).rotateX(rx);
+	}
+
+	/** {@link #FLAT_X}/{@link #FLAT_Y}/{@link #FLAT_Z} bits for a cube, mirroring {@code RenderUtil.fixInvertedFlatCube}'s conditions. */
+	public static int flatFlags(GeoCube cube) {
+		Vec3 size = cube.size();
+		int flags = 0;
+		if (size.y() == 0 || size.z() == 0) flags |= FLAT_X;
+		if (size.x() == 0 || size.z() == 0) flags |= FLAT_Y;
+		if (size.x() == 0 || size.y() == 0) flags |= FLAT_Z;
+		return flags;
+	}
+
+	/**
+	 * Applies {@code RenderUtil.fixInvertedFlatCube} to a posed normal: a flat cube's single face is drawn from
+	 * both sides, so a normal that ended up pointing away from the viewer-facing side is flipped on the flat axes.
+	 */
+	public static void fixFlatNormal(Vector3f normal, int flags) {
+		if (flags == 0) return;
+		if (normal.x < 0 && (flags & FLAT_X) != 0) normal.x = -normal.x;
+		if (normal.y < 0 && (flags & FLAT_Y) != 0) normal.y = -normal.y;
+		if (normal.z < 0 && (flags & FLAT_Z) != 0) normal.z = -normal.z;
+	}
+
+	/**
 	 * Emits the mesh under the bone's current pose (the top of the pose stack after GeckoLib's
 	 * {@code prepMatrixForBone}), remapping UVs into {@code sprite} when the texture lives in an atlas.
 	 */
@@ -167,13 +192,8 @@ public final class BakedBoneMesh {
 			int n = q * 3;
 			normalMatrix.transform(this.normals[n], this.normals[n + 1], this.normals[n + 2], normal);
 
-			int flags = this.flatFlags[q];
-			if (flags != 0) {
-				// RenderUtil.fixInvertedFlatCube, evaluated on the posed normal exactly as GeckoLib does.
-				if (normal.x < 0 && (flags & FLAT_X) != 0) normal.x = -normal.x;
-				if (normal.y < 0 && (flags & FLAT_Y) != 0) normal.y = -normal.y;
-				if (normal.z < 0 && (flags & FLAT_Z) != 0) normal.z = -normal.z;
-			}
+			// RenderUtil.fixInvertedFlatCube, evaluated on the posed normal exactly as GeckoLib does.
+			fixFlatNormal(normal, this.flatFlags[q]);
 
 			for (int v = 0; v < 4; v++) {
 				int p = (q * 4 + v) * 3;

@@ -88,7 +88,7 @@ class BakedBoneMeshTest {
 	}
 
 	/** A box with all six faces, from {@code min} to {@code max}. */
-	private static GeoQuad[] boxQuads(float x0, float y0, float z0, float x1, float y1, float z1, boolean mirror) {
+	static GeoQuad[] boxQuads(float x0, float y0, float z0, float x1, float y1, float z1, boolean mirror) {
 		return new GeoQuad[]{
 				quad(Direction.WEST, 0, 0, mirror, new float[]{x0, y0, z1}, new float[]{x0, y0, z0}, new float[]{x0, y1, z0}, new float[]{x0, y1, z1}),
 				quad(Direction.EAST, 8, 0, mirror, new float[]{x1, y0, z0}, new float[]{x1, y0, z1}, new float[]{x1, y1, z1}, new float[]{x1, y1, z0}),
