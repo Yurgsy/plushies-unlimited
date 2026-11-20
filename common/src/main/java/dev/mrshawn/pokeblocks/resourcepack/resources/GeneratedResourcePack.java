@@ -13,6 +13,21 @@ public class GeneratedResourcePack {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /**
+     * Inventory (GUI) view of one decoration item: tilted {@code pitch} degrees toward the viewer and
+     * shifted by ({@code x}, {@code y}) slot pixels from the default view.
+     */
+    private record GuiView(int pitch, int x, int y) {}
+
+    /**
+     * Decorations with their own inventory view, for models that read as a flat slab from the default
+     * side-on view. The Luvdisc cushion is a heart lying flat, so side-on it showed as a pink bar
+     * (Trello card #58); tilted, it is raised 2 px so it stays inside the slot and moved 1 px left to
+     * centre it. Check the result with {@code tools/item_centering_check.py}, which screenshots and
+     * measures every decoration item in a slot.
+     */
+    private static final Map<String, GuiView> GUI_VIEWS = Map.of("luvdisc_cushion", new GuiView(30, -1, 2));
+
+    /**
      * Returns a map of resource path -> JSON string for all generated resources.
      */
     public static Map<String, String> generateAll() {
@@ -33,7 +48,9 @@ public class GeneratedResourcePack {
 
         // All decorative blocks
         for (DecorativeRegistry.DecorativeEntry entry : DecorativeRegistry.ALL_ENTRIES) {
-            addBlock(resources, entry.definition().id(), blockModel, itemModel);
+            String id = entry.definition().id();
+            GuiView view = GUI_VIEWS.get(id);
+            addBlock(resources, id, blockModel, view == null ? itemModel : GSON.toJson(itemModelJson(view)));
         }
 
         return resources;
@@ -104,6 +121,11 @@ public class GeneratedResourcePack {
      * Default display transforms for non-doll items (figurines, decorative blocks).
      */
     private static Map<String, Object> itemModelJson() {
+        return itemModelJson(new GuiView(0, 0, 0));
+    }
+
+    /** {@link #itemModelJson()} with its own GUI view ({@link GuiView}). */
+    private static Map<String, Object> itemModelJson(GuiView view) {
         Map<String, Object> json = new LinkedHashMap<>();
         json.put("parent", "builtin/entity");
 
@@ -121,9 +143,9 @@ public class GeneratedResourcePack {
         ground.put("scale", new double[]{0.5, 0.5, 0.5});
 
         Map<String, Object> gui = new LinkedHashMap<>();
-        gui.put("rotation", new int[]{0, 135, 0});
+        gui.put("rotation", new int[]{view.pitch(), 135, 0});
         gui.put("scale", new double[]{0.75, 0.75, 0.75});
-        gui.put("translation", new int[]{0, -8, 0});
+        gui.put("translation", new int[]{view.x(), -8 + view.y(), 0});
 
         display.put("thirdperson_righthand", thirdPerson);
         display.put("thirdperson_lefthand", thirdPerson);
