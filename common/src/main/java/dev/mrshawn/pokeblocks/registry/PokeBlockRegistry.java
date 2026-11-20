@@ -14,6 +14,12 @@ import java.util.function.Supplier;
  * The legacy {@code pokeblock_*} cube blocks, re-added as native content (they had no equivalent in the
  * initial rewrite). Each id registers a {@link PokeBlock} plus its {@link BlockItem}. The data fixer
  * ({@code LegacyIdMigrator}) maps the old ids straight onto these.
+ * <p>
+ * Each block model uses vanilla {@code block/cube} with one texture per face
+ * ({@code textures/block/pokeblock_<name>_<face>.png}) and the front ({@code south}) face as its particle.
+ * Don't go back to a single cube-net texture: break particles sample a random patch of the particle
+ * texture, so a net's empty areas made about a third of them invisible. {@code PokeBlockTexturesTest}
+ * guards this.
  */
 public final class PokeBlockRegistry {
 	private PokeBlockRegistry() {}
